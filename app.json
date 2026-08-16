@@ -23,7 +23,8 @@
     },
     "android": {
       "package": "com.zairusopinion.nailong",
-      "versionCode": 2,
+      "versionCode": 3,
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#FFE5B5",
         "foregroundImage": "./assets/adaptive-foreground.png"

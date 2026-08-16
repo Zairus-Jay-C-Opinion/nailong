@@ -42,3 +42,10 @@ yarn-error.*
 
 # temp export check
 dist-check/
+
+# Firebase service account keys — these ARE secrets (they can send push as you).
+# google-services.json is deliberately NOT ignored: it's public config that ships
+# inside the APK anyway, and EAS Build needs it committed to build with it.
+*-firebase-adminsdk-*.json
+service-account*.json
+serviceAccount*.json

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "710698400264",
+    "project_id": "nailong-75203",
+    "storage_bucket": "nailong-75203.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:710698400264:android:17c32c4caf7760031cefbd",
+        "android_client_info": {
+          "package_name": "com.zairusopinion.nailong"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnRmDdVqnImiFWw7MdczRx5ziuOi_d4rU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
