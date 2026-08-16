@@ -7,6 +7,9 @@ Steps 1 and 2 are quick; step 3 is the one that needs a rebuild.
 
 Supabase dashboard → SQL Editor → paste and run:
 
+Safe to re-run — the policy is dropped first, because Postgres has no
+`create policy if not exists` and a second paste would otherwise error.
+
 ```sql
 create table if not exists push_tokens (
   device_id   text primary key,          -- stable per install, used to skip the uploader
@@ -17,12 +20,24 @@ create table if not exists push_tokens (
 
 alter table push_tokens enable row level security;
 
+-- dropped first so the whole script can be re-run without erroring
+drop policy if exists "anon full access to push_tokens" on push_tokens;
+
 -- Same trust model as the rest of this app: it's a private two-person album and
 -- the anon key is the only key that ships, so anon gets full access.
 create policy "anon full access to push_tokens"
   on push_tokens for all to anon
   using (true) with check (true);
+
+-- Supabase normally grants this to new tables automatically. Explicit here
+-- because the failure mode otherwise is a confusing "permission denied" even
+-- though the RLS policy above looks correct.
+grant all on table push_tokens to anon;
 ```
+
+If a query right after this returns "Could not find the table in the schema
+cache", PostgREST hasn't picked it up yet. It usually refreshes within seconds;
+to force it: `notify pgrst, 'reload schema';`
 
 ## 2. Deploy the API route
 
