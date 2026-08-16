@@ -21,6 +21,10 @@ const TYPE_STYLE = {
   normal: { bg: 'transparent', color: 'rgba(74,74,74,0.5)' },
 };
 
+// A period day that's only predicted, not logged — same hue as `period`, far
+// lighter, plus an outline. Distinguishable on both platforms without dashes.
+const PREDICTED_PERIOD = { bg: 'rgba(255,107,138,0.12)', border: 'rgba(255,107,138,0.55)' };
+
 function fmt(d, opts = { weekday: 'short', month: 'long', day: 'numeric' }) {
   return d ? new Date(d).toLocaleDateString('en-PH', opts) : '—';
 }
@@ -135,7 +139,7 @@ export default function Calendar() {
           <View className="flex-row items-center">
             <View
               className="w-2.5 h-2.5 rounded-full mr-1.5"
-              style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,107,138,0.55)' }}
+              style={{ backgroundColor: PREDICTED_PERIOD.bg, borderWidth: 1.5, borderColor: PREDICTED_PERIOD.border }}
             />
             <Text className="text-ink/60 text-xs font-semibold">Expected</Text>
           </View>
@@ -170,18 +174,20 @@ export default function Calendar() {
               const type = classify(date);
               const s = TYPE_STYLE[type];
               const isToday = sameDay(date, today);
-              // A projected period that hasn't been confirmed by a log gets an
-              // outline instead of a fill, so it reads as "expected", not "happened".
+              // A projected period that hasn't been confirmed by a log gets a
+              // faint wash + outline instead of a solid fill, so it reads as
+              // "expected", not "happened". Deliberately NOT a dashed border:
+              // Android renders borderStyle:'dashed' as solid once borderRadius
+              // is set, which would erase the distinction on her phone.
               const predictedPeriod = type === 'period' && !isLoggedPeriodDay(date);
               return (
                 <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
                   <View
                     className="flex-1 rounded-xl items-center justify-center"
                     style={{
-                      backgroundColor: predictedPeriod ? 'transparent' : s.bg,
+                      backgroundColor: predictedPeriod ? PREDICTED_PERIOD.bg : s.bg,
                       borderWidth: isToday ? 2 : predictedPeriod ? 1.5 : 0,
-                      borderColor: isToday ? theme.accent : 'rgba(255,107,138,0.55)',
-                      borderStyle: predictedPeriod && !isToday ? 'dashed' : 'solid',
+                      borderColor: isToday ? theme.accent : PREDICTED_PERIOD.border,
                     }}
                   >
                     <Text className="text-xs font-bold" style={{ color: s.color }}>
