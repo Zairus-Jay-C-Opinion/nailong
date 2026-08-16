@@ -13,6 +13,7 @@ import { CycleProvider, useCycle } from '../src/store/CycleContext';
 import UsernameGate from '../src/components/UsernameGate';
 import AnimatedSplash from '../src/components/AnimatedSplash';
 import BackgroundMusic from '../src/components/BackgroundMusic';
+import PushRegistrar from '../src/components/PushRegistrar';
 
 // Show the animated splash until fonts + saved data are ready (and a short
 // minimum so the animation is actually seen).
@@ -47,6 +48,7 @@ export default function RootLayout() {
           </Stack>
           <UsernameGate />
           <BackgroundMusic />
+          <PushRegistrar />
         </Gate>
       </CycleProvider>
     </SafeAreaProvider>

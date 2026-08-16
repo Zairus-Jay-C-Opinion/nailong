@@ -33,6 +33,9 @@ export function CycleProvider({ children }) {
   const [username, setUsername] = useState('');
   // Whether local reminder notifications are on.
   const [remindersEnabled, setRemindersEnabled] = useState(false);
+  // Expected-period date (toDateString) she tapped "Not yet" on, so the late
+  // prompt stays quiet for that cycle but returns for the next one.
+  const [latePromptDismissed, setLatePromptDismissed] = useState(null);
   // Background music on/off (per-device). Defaults ON for the first launch;
   // once she toggles it the saved value (loaded below) takes over.
   const [musicEnabled, setMusicEnabled] = useState(true);
@@ -74,6 +77,7 @@ export function CycleProvider({ children }) {
           if (s.dayLogs && typeof s.dayLogs === 'object') setDayLogs(s.dayLogs);
           if (typeof s.username === 'string') setUsername(s.username);
           if (typeof s.remindersEnabled === 'boolean') setRemindersEnabled(s.remindersEnabled);
+          if (typeof s.latePromptDismissed === 'string') setLatePromptDismissed(s.latePromptDismissed);
           // musicEnabled is intentionally NOT loaded — music always starts ON at
           // launch and the Settings switch controls it for the session only.
         }
@@ -100,9 +104,9 @@ export function CycleProvider({ children }) {
     if (!hydrated) return;
     AsyncStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ periodStarts, periodLength, partnerEmail, dayLogs, username, remindersEnabled })
+      JSON.stringify({ periodStarts, periodLength, partnerEmail, dayLogs, username, remindersEnabled, latePromptDismissed })
     ).catch(() => {});
-  }, [hydrated, periodStarts, periodLength, partnerEmail, dayLogs, username, remindersEnabled]);
+  }, [hydrated, periodStarts, periodLength, partnerEmail, dayLogs, username, remindersEnabled, latePromptDismissed]);
 
   // Cloud sync: push shared fields to Supabase on change (after the initial pull).
   useEffect(() => {
@@ -158,6 +162,7 @@ export function CycleProvider({ children }) {
       dayLogs,
       username,
       remindersEnabled,
+      latePromptDismissed,
       musicEnabled,
       hydrated,
       // derived
@@ -187,9 +192,10 @@ export function CycleProvider({ children }) {
       setPartnerEmail,
       setUsername,
       setRemindersEnabled,
+      setLatePromptDismissed,
       setMusicEnabled,
     };
-  }, [periodStarts, periodLength, partnerEmail, dayLogs, username, remindersEnabled, musicEnabled, hydrated]);
+  }, [periodStarts, periodLength, partnerEmail, dayLogs, username, remindersEnabled, latePromptDismissed, musicEnabled, hydrated]);
 
   return <CycleContext.Provider value={value}>{children}</CycleContext.Provider>;
 }

@@ -9,6 +9,7 @@ import { MASCOT } from '../../src/data/nailongImages';
 import GlassCard from '../../src/components/GlassCard';
 import PhaseBackground from '../../src/components/PhaseBackground';
 import PhaseRing from '../../src/components/PhaseRing';
+import LatePeriodPrompt from '../../src/components/LatePeriodPrompt';
 import { useCycle } from '../../src/store/CycleContext';
 import { getNailongMessage } from '../../src/data/nailongMessages';
 import { getFoodsForPhase } from '../../src/data/foods';
@@ -84,11 +85,15 @@ export default function Home() {
                 <Stat label="Cycle day" value={`${status.cycleDay} / ${status.cycleLength}`} />
                 <Stat label="Phase" value={theme.label} />
                 <Stat
-                  label="Next period"
+                  label={predictions?.isLate ? 'Period expected' : 'Next period'}
                   value={
-                    predictions && predictions.daysUntilNextPeriod > 0
-                      ? `${predictions.daysUntilNextPeriod} days`
-                      : 'Soon'
+                    !predictions
+                      ? '—'
+                      : predictions.isLate
+                        ? `${predictions.daysLate} days ago`
+                        : predictions.daysUntilNextPeriod === 0
+                          ? 'Today'
+                          : `${predictions.daysUntilNextPeriod} days`
                   }
                 />
               </View>
@@ -108,6 +113,9 @@ export default function Home() {
             </View>
           )}
         </GlassCard>
+
+        {/* "Did it start?" — a late cycle is usually just an unlogged one */}
+        <LatePeriodPrompt />
 
         {/* Quick message buttons */}
         <View className="flex-row gap-3 mb-3">

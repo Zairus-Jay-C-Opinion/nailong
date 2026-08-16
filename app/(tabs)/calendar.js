@@ -5,8 +5,9 @@ import { useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import GlassCard from '../../src/components/GlassCard';
 import PhaseBackground from '../../src/components/PhaseBackground';
+import LatePeriodPrompt from '../../src/components/LatePeriodPrompt';
 import { useCycle } from '../../src/store/CycleContext';
-import { daysBetween } from '../../src/lib/cycle';
+import { daysBetween, cycleDayOf, classifyCycleDay } from '../../src/lib/cycle';
 import { getPhaseTheme } from '../../src/theme/phases';
 import { ICON } from '../../src/data/icons';
 
@@ -35,25 +36,31 @@ function sameDay(a, b) {
 export default function Calendar() {
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
-  const { status, predictions, lastPeriodStart, periodLength } = useCycle();
+  const { status, predictions, lastPeriodStart, periodStarts, periodLength } = useCycle();
   const theme = getPhaseTheme(status.phase);
 
   const today = new Date();
   const [view, setView] = useState({ year: today.getFullYear(), month: today.getMonth() });
 
   const cycleLength = status.cycleLength;
-  const ovulationDay = cycleLength - 14; // cycle-day index of ovulation
 
   // Classify any date by where it lands in a repeating cycle anchored on the
   // last logged period. Works forward and backward, so every month is correct.
+  // Shares its rules with getPredictions via lib/cycle, so the grid and the
+  // event cards below can no longer disagree about which day ovulation is.
   function classify(date) {
     if (!lastPeriodStart) return 'normal';
-    const diff = daysBetween(lastPeriodStart, date);
-    const cd = (((diff % cycleLength) + cycleLength) % cycleLength) + 1; // 1..cycleLength
-    if (cd <= periodLength) return 'period';
-    if (cd === ovulationDay) return 'ovulation';
-    if (cd >= ovulationDay - 5 && cd <= ovulationDay + 1) return 'fertile';
-    return 'normal';
+    return classifyCycleDay(cycleDayOf(lastPeriodStart, date, cycleLength), { cycleLength, periodLength });
+  }
+
+  // True when a period day comes from a date she actually logged, rather than
+  // from the repeating projection. Predicted days are drawn as outlines so a
+  // forecast that never happened (an overdue period) doesn't read as history.
+  function isLoggedPeriodDay(date) {
+    return periodStarts.some((s) => {
+      const offset = daysBetween(s, date);
+      return offset >= 0 && offset < periodLength;
+    });
   }
 
   // Build the grid cells for the viewed month, padded so day 1 lands on its weekday.
@@ -81,14 +88,18 @@ export default function Calendar() {
       >
         <Image source={require('../../assets/headers/h-cycle.png')} style={{ width: 164, height: 40, marginBottom: 12 }} resizeMode="contain" />
 
-        {/* Countdown card */}
+        {/* Countdown card. When overdue we show how far past the expected date we
+            are instead of clamping to 0 — a "0" here reads as "due today", which
+            is the one thing this card must never get wrong. */}
         {predictions ? (
           <GlassCard className="p-5 mb-3 flex-row items-center">
             <View>
-              <Text className="text-5xl font-bold" style={{ color: theme.accent }}>
-                {Math.max(0, predictions.daysUntilNextPeriod)}
+              <Text className="text-5xl font-bold" style={{ color: predictions.isLate ? '#FF6B8A' : theme.accent }}>
+                {predictions.isLate ? predictions.daysLate : predictions.daysUntilNextPeriod}
               </Text>
-              <Text className="text-ink/55 text-xs font-semibold mt-0.5">Days until period</Text>
+              <Text className="text-ink/55 text-xs font-semibold mt-0.5">
+                {predictions.isLate ? 'Days past expected date' : 'Days until period'}
+              </Text>
             </View>
             <View className="flex-1 items-end">
               <Text className="text-[10px] font-bold tracking-wide text-ink/45">Expected</Text>
@@ -103,8 +114,11 @@ export default function Calendar() {
           </GlassCard>
         )}
 
+        {/* "Did it start?" — the fix for a late-looking cycle that's really a missed log */}
+        <LatePeriodPrompt />
+
         {/* Legend */}
-        <View className="flex-row gap-4 px-1 mb-3">
+        <View className="flex-row flex-wrap gap-x-4 gap-y-1 px-1 mb-3">
           {[
             { label: 'Period', t: 'period' },
             { label: 'Fertile', t: 'fertile' },
@@ -118,6 +132,13 @@ export default function Calendar() {
               <Text className="text-ink/60 text-xs font-semibold">{l.label}</Text>
             </View>
           ))}
+          <View className="flex-row items-center">
+            <View
+              className="w-2.5 h-2.5 rounded-full mr-1.5"
+              style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,107,138,0.55)' }}
+            />
+            <Text className="text-ink/60 text-xs font-semibold">Expected</Text>
+          </View>
         </View>
 
         {/* Month grid */}
@@ -149,14 +170,18 @@ export default function Calendar() {
               const type = classify(date);
               const s = TYPE_STYLE[type];
               const isToday = sameDay(date, today);
+              // A projected period that hasn't been confirmed by a log gets an
+              // outline instead of a fill, so it reads as "expected", not "happened".
+              const predictedPeriod = type === 'period' && !isLoggedPeriodDay(date);
               return (
                 <View key={i} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
                   <View
                     className="flex-1 rounded-xl items-center justify-center"
                     style={{
-                      backgroundColor: s.bg,
-                      borderWidth: isToday ? 2 : 0,
-                      borderColor: theme.accent,
+                      backgroundColor: predictedPeriod ? 'transparent' : s.bg,
+                      borderWidth: isToday ? 2 : predictedPeriod ? 1.5 : 0,
+                      borderColor: isToday ? theme.accent : 'rgba(255,107,138,0.55)',
+                      borderStyle: predictedPeriod && !isToday ? 'dashed' : 'solid',
                     }}
                   >
                     <Text className="text-xs font-bold" style={{ color: s.color }}>
@@ -175,7 +200,12 @@ export default function Calendar() {
           <View className="gap-2">
             <EventRow icon={ICON.star} label="Ovulation" color="#3ECFA0" date={predictions.ovulation} />
             <EventRow icon={ICON.plant} label="Fertile window ends" color="#F5A623" date={predictions.fertileEnd} />
-            <EventRow icon={ICON.drop} label="Next period" color="#FF6B8A" date={predictions.nextPeriod} />
+            <EventRow
+              icon={ICON.drop}
+              label={predictions.isLate ? 'Period was expected' : 'Next period'}
+              color="#FF6B8A"
+              date={predictions.nextPeriod}
+            />
           </View>
         )}
       </ScrollView>

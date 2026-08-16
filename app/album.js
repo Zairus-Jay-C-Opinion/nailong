@@ -10,6 +10,7 @@ import PhaseBackground from '../src/components/PhaseBackground';
 import GlassCard from '../src/components/GlassCard';
 import { useCycle } from '../src/store/CycleContext';
 import { supabase, SUPABASE_CONFIGURED, ALBUM_BUCKET } from '../src/lib/supabase';
+import { notifyOtherDevices, registerForPush } from '../src/lib/push';
 
 const COLS = 2;
 const PAD = 16;
@@ -64,6 +65,12 @@ export default function Album() {
     load();
   }, [load]);
 
+  // Ask for notification permission here rather than at launch — opening the
+  // shared album is the moment "get notified about photos" actually makes sense.
+  useEffect(() => {
+    registerForPush(username);
+  }, [username]);
+
   async function reactToImage(image, emoji) {
     setPickerFor(null);
     if (!SUPABASE_CONFIGURED) return;
@@ -115,6 +122,15 @@ export default function Album() {
       const { error } = await supabase.storage.from(ALBUM_BUCKET).upload(path, decode(base64), { contentType });
       if (error) throw error;
       await load();
+
+      // Tell the other phone. Deliberately after the upload succeeded and not
+      // awaited into the error path — a failed push must never make a
+      // successful upload look broken.
+      notifyOtherDevices({
+        title: 'New photo 💛',
+        body: `${author} added a photo to your album`,
+        data: { screen: 'album', image: path },
+      }).catch(() => {});
     } catch (e) {
       Alert.alert('Upload failed', 'Could not upload that photo. Please try again.');
     } finally {

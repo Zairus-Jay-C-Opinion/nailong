@@ -34,8 +34,12 @@ export default function Insights() {
     { label: 'Period length', value: `${periodLength} days`, icon: ICON.drop, color: '#FF6B8A' },
     { label: 'Periods logged', value: `${periodStarts.length}`, icon: ICON.folder, color: '#3ECFA0' },
     {
-      label: 'Next period',
-      value: predictions ? `${Math.max(0, predictions.daysUntilNextPeriod)} days` : '—',
+      label: predictions?.isLate ? 'Period expected' : 'Next period',
+      value: !predictions
+        ? '—'
+        : predictions.isLate
+          ? `${predictions.daysLate}d ago`
+          : `${predictions.daysUntilNextPeriod} days`,
       icon: ICON.flower,
       color: '#B07FE8',
     },
